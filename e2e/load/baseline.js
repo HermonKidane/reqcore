@@ -56,8 +56,10 @@ LEVELS.forEach((vus, i) => {
     gracefulStop: '5s',
     tags: { level: String(vus) },
   }
-  // Regression rails = 1.5 × the 2026-10-11 p95 figures (0.15 / 0.4 / 0.8 / 1.8 s). Update with BASELINE.md.
-  const rail = { 2: 1000, 10: 225, 25: 600, 50: 1200, 100: 2700 }[vus]
+  // Regression rails = 1.5 × the 2026-12-01 p95 figures (0.2 / 0.6 / 1.45 / 3.5 s). Update with BASELINE.md.
+  // Reset on 2026-12-01: until then the dashboard request was redirected to the sign-in page
+  // after ~150 loads (rate-limited session check), so the old figures measured a lighter page.
+  const rail = { 2: 1000, 10: 300, 25: 900, 50: 2200, 100: 5300 }[vus]
   thresholds[`http_req_duration{level:${vus}}`] = [`p(95)<${rail}`]
 })
 
@@ -132,7 +134,11 @@ export default function (data) {
   check(r2, { 'candidates 200': (r) => r.status === 200 })
   check(r3, { 'search 200': (r) => r.status === 200 })
   check(r4, { 'job 200': (r) => r.status === 200 })
-  check(r5, { 'dashboard 200': (r) => r.status === 200 })
+  check(r5, {
+    'dashboard 200': (r) => r.status === 200,
+    // k6 follows redirects: make sure we were not bounced to sign-in
+    'dashboard not redirected': (r) => r.url.endsWith('/dashboard'),
+  })
 
   sleep(1)
 }
