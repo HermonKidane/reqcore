@@ -29,9 +29,13 @@ test.describe('Session check under rate limiting', () => {
     expect(statuses).toEqual({ 200: 120 })
   })
 
-  test('a refused session check does not send a signed-in user to sign-in', async ({ authenticatedPage }) => {
+  test('sign-in still lands on the dashboard while the session check is refused', async ({ authenticatedPage, testAccount }) => {
     const page = authenticatedPage
-    await page.setViewportSize({ width: 1600, height: 900 })
+
+    // Start signed out, on the sign-in page
+    await page.context().clearCookies()
+    await page.goto('/auth/sign-in')
+    await page.waitForLoadState('networkidle')
     await waitForHydration(page)
 
     let refused = 0
@@ -45,11 +49,13 @@ test.describe('Session check under rate limiting', () => {
       })
     })
 
-    // Client-side navigation: runs the auth + require-org middleware in the browser
-    await page.locator('a[href$="/dashboard/tasks"]:visible').first().click()
+    await page.getByLabel('Email').fill(testAccount.email)
+    await page.getByLabel('Password', { exact: true }).fill(testAccount.password)
+    await page.getByRole('button', { name: 'Sign in' }).click()
 
-    await expect(page).toHaveURL(/\/dashboard\/tasks/, { timeout: 30_000 })
+    // Sign-in clears the cached session, so the auth middleware asks again
+    // in the browser and gets the 429. It must let the user through.
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 })
     expect(refused, 'the session check was really refused').toBeGreaterThan(0)
-    expect(page.url()).not.toContain('/auth/sign-in')
   })
 })
