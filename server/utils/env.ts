@@ -81,9 +81,12 @@ const envSchema = z
       (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
       z.coerce.number().int().positive().optional().default(80),
     ),
+    // Auth READS run on every page load (session + organisation, ~5 per load),
+    // so the bucket has to fit a whole office behind one IP: 3000 per 5 min is
+    // 10 a second. Guessing protection is the WRITE bucket's job.
     RATE_LIMIT_AUTH_READ_MAX: z.preprocess(
       (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
-      z.coerce.number().int().positive().optional().default(600),
+      z.coerce.number().int().positive().optional().default(3000),
     ),
     RATE_LIMIT_AUTH_WRITE_MAX: z.preprocess(
       (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
