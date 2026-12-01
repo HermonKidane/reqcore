@@ -1,4 +1,5 @@
 import { test as base, type Page } from '@playwright/test'
+import { waitForHydration } from './helpers/hydration'
 
 /**
  * Shared test fixtures for Reqcore E2E tests.
@@ -69,9 +70,13 @@ export const test = base.extend<Fixtures>({
 
     // If we landed on sign-in, explicitly sign in with the new credentials
     if (page.url().includes('/auth/sign-in')) {
+      // The URL changes before the sign-up form leaves the page: wait for it to go,
+      // or 'Password' matches both sign-up password fields.
+      await page.getByLabel('Confirm password').waitFor({ state: 'detached', timeout: 30_000 })
       await page.waitForLoadState('networkidle')
+      await waitForHydration(page)
       await page.getByLabel('Email').fill(testAccount.email)
-      await page.getByLabel('Password').fill(testAccount.password)
+      await page.getByLabel('Password', { exact: true }).fill(testAccount.password)
 
       await Promise.all([
         page.waitForResponse(
