@@ -3,7 +3,7 @@
  * to the org creation page. Must be used after the `auth` middleware.
  */
 export default defineNuxtRouteMiddleware(async () => {
-  const { data: session } = await authClient.useSession(useFetch)
+  const { session } = await useSessionCheck()
   const localePath = useLocalePath()
 
   if (session.value && !session.value.session.activeOrganizationId) {

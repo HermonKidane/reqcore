@@ -148,6 +148,16 @@ function getAuth(): Auth {
         customRules: {
           '/sign-in/*': { window: 10, max: env.RATE_LIMIT_SIGNIN_MAX },
           '/sign-up/*': { window: 10, max: env.RATE_LIMIT_SIGNIN_MAX },
+          // better-auth's default counter (100 per path per IP) only resets
+          // after 10 s with NO request on that path, so steady traffic from
+          // one office IP always reaches 100 and is then refused for up to
+          // 10 s. These reads run on every page navigation; a refusal used to
+          // look like a sign-out. They stay covered by the sliding-window
+          // limiter in server/middleware/api-rate-limit.ts
+          // (RATE_LIMIT_AUTH_READ_MAX).
+          '/get-session': false,
+          '/organization/get-full-organization': false,
+          '/organization/list': false,
         },
       },
       emailAndPassword: {

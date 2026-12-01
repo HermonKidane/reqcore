@@ -60,9 +60,10 @@ export const test = base.extend<Fixtures>({
       page.getByRole('button', { name: 'Sign up' }).click(),
     ])
 
-    // After sign-up the app navigates to /onboarding/create-org, but the
-    // auth middleware may not yet recognise the freshly-set session cookie
-    // and redirect to /auth/sign-in instead.  Handle both outcomes.
+    // After sign-up the app navigates to /onboarding/create-org. Before the
+    // 1 Dec 2026 fix a rate-limited get-session (429) made the auth
+    // middleware redirect to /auth/sign-in instead (see
+    // regression/session-check-429.spec.ts). The fallback stays as a net.
     await page.waitForURL(
       url => url.pathname.includes('/onboarding/') || url.pathname.includes('/auth/sign-in'),
       { waitUntil: 'commit', timeout: 30_000 },
